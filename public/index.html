@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>멈춤 수업</title><link rel="stylesheet" href="/style.css"></head>
+<body><div id="app" class="app"></div>
+<script src="/ui.js"></script><script src="/student.js"></script>
+<script>{
+let es = null, sid = store.get('pause-sid');
+const connect = () => { es?.close(); es = new EventSource('/events?sid=' + encodeURIComponent(sid)); es.onmessage = e => app.update(JSON.parse(e.data)); };
+const app = mountStudent(document.getElementById('app'), {
+  async join(name) { sid = (await post('/api/join', { name })).sid; store.set('pause-sid', sid); connect(); },
+  answer: (id, answer) => post('/api/answer', { sid, id, answer }),
+  teacher: '/host',
+  leave() { es?.close(); sid = null; store.set('pause-sid', null); }
+});
+// 휴대폰 화면이 꺼졌다 켜지면 다시 연결합니다.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sid) connect(); });
+sid ? connect() : app.joinForm();
+}</script></body></html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>멈춤 수업 교사용</title><link rel="stylesheet" href="/style.css"></head>
+<body><div id="app" class="app"></div>
+<script src="/qrcode.js"></script><script src="/ui.js"></script><script src="/key.js"></script><script src="/host.js"></script>
+<script>withKey((root, key) => {
+  const app = mountHost(root, { act: (type, data) => post('/api/host', { key, type, data }) }, youtubePlayer);
+  new EventSource('/events?key=' + encodeURIComponent(key)).onmessage = e => app.update(JSON.parse(e.data));
+  // 긴 영상을 보는 동안 무료 서버가 잠들지 않게 합니다.
+  setInterval(() => post('/api/host', { key, type: 'ping' }).catch(() => {}), 60000);
+});</script></body></html>

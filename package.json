@@ -1,0 +1,10 @@
+{
+  "name": "pause-class",
+  "version": "1.0.0",
+  "private": true,
+  "description": "유튜브 영상을 멈추고 학생 생각을 모아 공통 개념을 찾는 수업 도구",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/test.js" },
+  "engines": { "node": ">=18" },
+  "optionalDependencies": { "@anthropic-ai/sdk": "^1.25.0" }
+}

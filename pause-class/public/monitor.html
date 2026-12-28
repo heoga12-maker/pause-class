@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>선생님만 보는 창</title><link rel="stylesheet" href="/style.css"></head>
+<body><div id="app" class="app"></div>
+<script src="/ui.js"></script><script src="/key.js"></script>
+<script>withKey((root, key) => {
+  root.classList.add('monitor');
+  new EventSource('/events?key=' + encodeURIComponent(key)).onmessage = e => {
+    const v = JSON.parse(e.data), s = v.lesson.stops.find(x => x.id === v.cur), list = s ? v.answers[s.id] : [];
+    root.replaceChildren(h('header', null, h('b', null, '선생님만 보는 창'), h('span', null, '학생에게 보이는 화면에 띄우지 마세요')), h('main', null, h('h1', null, s ? s.q : '열린 질문이 없습니다'),
+      s && h('p', null, `${list.length}명 답함. 숨긴 글은 공개해도 나타나지 않습니다.`),
+      h('ul', null, list.map(a => h('li' + (a.hidden ? '.hid' : ''), null, h('b', null, a.name), h('span', null, s.type === 'quiz' ? s.options[a.choice] + (a.choice === s.answer ? ' (정답)' : '') : a.text),
+        h('button.sub', { onclick: () => post('/api/host', { key, type: 'hide', data: { id: s.id, sid: a.sid } }).catch(x => toast(root, x.message)) }, a.hidden ? '다시 보이기' : '숨기기'))))));
+  };
+});</script></body></html>
