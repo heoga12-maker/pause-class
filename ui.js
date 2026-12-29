@@ -40,4 +40,7 @@ function quizBars(options, counts, answer) {
   return h('ol.bars', null, options.map((o, i) => h('li' + (i === answer ? '.right' : ''), null,
     h('i', { style: `width:${counts[i] / sum * 100}%` }), h('span', null, o), h('b', null, (i === answer ? '정답 · ' : '') + counts[i] + '명'))));
 }
+// 공감을 많이 받은 생각을 1등부터 보여 줍니다.
+const topList = list => list.length ? h('ol.top', null, list.map(r => h('li.r' + r.rank, null, h('b.rank', null, r.rank + '등'),
+  h('div', null, h('p', null, r.text), r.name && h('b', null, r.name), r.mine && h('em', null, '내 생각'), r.voted && h('em', null, '내가 공감한 생각')), h('span.heart', null, `♥ ${r.n}`)))) : h('p', null, '공감을 받은 생각이 없습니다.');
 const termCard = t => h('article.term', null, h('h2', null, t.name), h('p.def', null, t.def), t.desc && h('p', null, t.desc));

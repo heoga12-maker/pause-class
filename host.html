@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
-<title>멈춤 수업 교사 모드</title><link rel="stylesheet" href="style.css"></head>
+<title>멈춤 수업 교사 모드</title><link rel="stylesheet" href="style.css?v=2"></head>
 <body><div id="app" class="app"></div>
-<script src="config.js"></script><script src="firebase.js"></script><script src="ui.js"></script><script src="engine.js"></script>
-<script src="lesson.js"></script><script src="qrcode.js"></script><script src="host.js"></script><script src="net.js"></script>
+<script src="config.js?v=2"></script><script src="firebase.js?v=2"></script><script src="ui.js?v=2"></script><script src="engine.js?v=2"></script>
+<script src="lesson.js?v=2"></script><script src="qrcode.js?v=2"></script><script src="host.js?v=2"></script><script src="net.js?v=2"></script>
 <script>NET.teacher(document.getElementById('app'), (store, root) => {
   const app = mountHost(root, { act: store.act }, youtubePlayer), joinUrl = new URL('./', location.href).href;
   store.watch(v => app.update({ ...JSON.parse(JSON.stringify(v)), joinUrl }));

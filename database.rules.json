@@ -32,6 +32,15 @@
         }
       }
     },
+    "votes": {
+      "$stop": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('students').child($uid).exists() && root.child('pub/phase').val() === 'vote' && root.child('pub/cur').val() === $stop && root.child('marks').child($uid).child('own_' + $stop).val() !== newData.val()",
+          ".validate": "newData.isString() && newData.val().matches(/^r[0-9]+a[0-9]+$/) && newData.val().length <= 12"
+        }
+      }
+    },
     "wall": {
       "$stop": {
         ".read": "auth != null && root.child('students').child(auth.uid).exists() && root.child('pub/cur').val() === $stop && (root.child('pub/phase').val() !== 'ask' || (root.child('pub/live').val() === true && root.child('answers').child($stop).child(auth.uid).exists()))"

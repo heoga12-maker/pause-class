@@ -1,5 +1,5 @@
 'use strict';
-// net: { join(name), answer(id, a), sid(), leave() }
+// net: { join(name), answer(id, a), vote(id, k), leave() }
 function mountStudent(root, net) {
   root.classList.add('student');
   let last = '', view = null, editing = false;
@@ -29,8 +29,15 @@ function mountStudent(root, net) {
     return h('main', null, h('h1', null, s.q), h('form', { onsubmit: ev => { ev.preventDefault(); send({ text: ta.value }); } },
       h('label', { htmlFor: 'think' }, '내 생각 ', n), ta, h('p.hint', null, (v.live ? '보내면 바로 ' : '공개되면 ') + (v.showNames ? '내 이름과 함께 모두에게 보여요.' : '내 이름과 함께 선생님 화면에 보여요.')), h('button.go', null, '보내기')));
   }
+  function ballot(v) {
+    const pick = async k => { try { await net.vote(v.stop.id, k); } catch (e) { err(e); } };
+    return h('main', null, h('h1', null, v.stop.q), h('h2', null, '공감하는 생각에 하트를 주세요'),
+      h('p.hint', null, v.vote ? '하트를 줬어요. 투표가 끝나기 전까지 바꿀 수 있어요.' : '하트는 1개예요. 내 생각은 목록에 나오지 않아요.'),
+      h('div.ballot', null, v.ballot.map(w => h('button' + (w.k === v.vote ? '.on' : ''), { type: 'button', 'aria-pressed': String(w.k === v.vote), onclick: () => pick(w.k) }, h('span', null, w.name && h('b', null, w.name), w.text), h('i', { 'aria-hidden': 'true' }, w.k === v.vote ? '♥' : '♡')))));
+  }
   function result(v) {
     const s = v.stop, k = [v.card && termCard(v.card), h('h1', null, s.q)];
+    if (v.top) k.push(h('h2', null, '공감을 많이 받은 생각'), topList(v.top));
     if (v.concepts) k.push(h('h2', null, '우리가 함께 찾은 개념'), conceptList(v.concepts, true));
     if (s.type === 'quiz') {
       k.push(h('p.verdict', null, !v.mine ? '이번 문제는 답을 내지 않았어요.' : v.mine.choice === v.answer ? '맞혔어요!' : '아쉬워요. 정답을 확인해 보세요.'), quizBars(s.options, v.counts, v.answer));
@@ -50,7 +57,7 @@ function mountStudent(root, net) {
     const body = v.card && v.phase === 'watch' ? h('main', null, termCard(v.card)) : v.phase === 'lobby' ? wait('들어왔어요', '곧 수업을 시작해요.')
       : v.phase === 'watch' ? wait('앞 화면을 보세요', '영상이 멈추면 여기에 질문이 나타나요.')
       : v.phase === 'end' ? h('main', null, h('h1', null, '오늘 함께 찾은 개념'), v.summary.length ? v.summary.map(x => [h('h2', null, x.q), conceptList(x.concepts, true)]) : h('p', null, '수업이 끝났어요. 수고했어요.'), v.terms.length > 0 && [h('h2', null, '오늘의 역사 개념'), v.terms.map(termCard)])
-      : v.phase === 'ask' ? form(v) : result(v);
+      : v.phase === 'ask' ? form(v) : v.phase === 'vote' ? ballot(v) : result(v);
     paint(h('header', null, h('b', null, v.title || '멈춤 수업'), h('span', null, v.name)), body);
   }
   return { update, joinForm };

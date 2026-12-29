@@ -28,7 +28,7 @@ body{margin:0}
 /* 교사용 */
 .host{display:flex;flex-direction:column;height:100dvh}
 .host .stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,34%);min-height:0}
-.host[data-card=on] .stage,.host[data-phase=ask] .stage,.host[data-phase=reveal] .stage,.host[data-phase=concepts] .stage,.host[data-phase=end] .stage{grid-template-columns:32% minmax(0,1fr)}
+.host[data-card=on] .stage,.host[data-phase=ask] .stage,.host[data-phase=reveal] .stage,.host[data-phase=vote] .stage,.host[data-phase=result] .stage,.host[data-phase=concepts] .stage,.host[data-phase=end] .stage{grid-template-columns:32% minmax(0,1fr)}
 .host .left{background:var(--ink);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:20px;gap:14px}
 .host .screen{aspect-ratio:16/9;width:100%;max-height:calc(100% - 70px);background:#000;display:grid;place-items:center}.host .screen iframe{width:100%;height:100%;border:0}
 .vnote{margin:0!important;color:var(--sun)}.vnote:empty{display:none}
@@ -64,3 +64,6 @@ body{margin:0}
 .cards{display:flex;flex-wrap:wrap;gap:8px}.meter{margin-bottom:20px}.tmode{display:inline-block;margin-top:28px;color:var(--ink);padding:10px}
 .term{border:3px solid var(--ink);border-radius:8px;padding:20px 22px;margin-bottom:20px;background:var(--soft)}.term h2{font-size:28px;margin:0 0 10px;line-height:1.2}.term .def{font-weight:700;font-size:1.1em}.term p:last-child{margin:0;white-space:pre-wrap}
 .host .term{padding:36px 40px;font-size:26px;line-height:1.6}.host .term h2{font-size:clamp(38px,4vw,60px)}
+.ballot{display:grid;gap:10px}.app .ballot button{display:flex;gap:14px;align-items:center;justify-content:space-between;text-align:left;font-weight:400;padding:12px 14px;border-color:var(--line);white-space:pre-wrap}.ballot b{display:block}.ballot i{font-style:normal;font-size:34px;line-height:1;color:var(--go)}.app .ballot .on{border-color:var(--go);background:#fdecea}
+.top{display:grid;gap:12px}.top li{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:14px 16px;border-radius:8px;background:var(--soft)}.app .top p{margin:0;white-space:pre-wrap}.top .rank{font-size:1.3em;white-space:nowrap}.top .heart{color:var(--go);font-weight:700;font-size:1.2em;white-space:nowrap}.top em{font-style:normal;color:var(--go);font-weight:600;margin-right:10px}.top .r1{background:var(--sun)}
+.host[data-phase=vote] .panel,.host[data-phase=result] .panel{font-size:20px}.host[data-phase=vote] .panel{background:var(--sun)}.host[data-phase=vote] .wall li{background:#fff}.host .top .r1{font-size:30px;line-height:1.4}.host .top .r2{font-size:25px}.host .top .r3{font-size:22px}

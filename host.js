@@ -17,6 +17,7 @@ function mountHost(root, net, makePlayer, opts = {}) {
     queue = run; return run;
   };
   const screen = h('div.screen'), note = h('p.vnote'), strip = h('div.strip'), left = h('section.left', null, screen, strip, note), panel = h('section.panel');
+  let voteEnd = null;
   const title = h('b'), mode = h('span.mode', null, '교사 모드'), people = h('span'), tools = h('nav');
   root.replaceChildren(h('header', null, mode, title, people, tools), h('div.stage', null, left, panel));
 
@@ -93,8 +94,8 @@ function mountHost(root, net, makePlayer, opts = {}) {
 
   // ── 수업 진행 ──
   function csv() {
-    const rows = [['시점', '질문', '이름', '답', '공통 개념']];
-    for (const s of V.lesson.stops) for (const a of V.answers[s.id] || []) if (!a.hidden) rows.push([mmss(s.t), s.q, a.name, s.type === 'quiz' ? s.options[a.choice] + (a.choice === s.answer ? ' (정답)' : '') : a.text, ((V.concepts[s.id] || {}).list || []).filter(c => c.sids.includes(a.sid)).map(c => c.name).join(', ')]);
+    const rows = [['시점', '질문', '이름', '답', '공감 수', '공통 개념']];
+    for (const s of V.lesson.stops) for (const a of V.answers[s.id] || []) if (!a.hidden) rows.push([mmss(s.t), s.q, a.name, s.type === 'quiz' ? s.options[a.choice] + (a.choice === s.answer ? ' (정답)' : '') : a.text, a.hearts ?? '', ((V.concepts[s.id] || {}).list || []).filter(c => c.sids.includes(a.sid)).map(c => c.name).join(', ')]);
     // 엑셀이 수식으로 실행하지 않도록 = + - @ 로 시작하는 글 앞에 '를 붙입니다.
     const text = '\ufeff' + rows.map(r => r.map(c => '"' + String(c).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"').join(',')).join('\r\n');
     const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: '수업결과.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -109,7 +110,7 @@ function mountHost(root, net, makePlayer, opts = {}) {
         h('input', { id: `n${i}`, value: x.note, maxLength: 120, placeholder: '한 줄 설명(선택)', 'aria-label': '개념 설명', onchange: e => { x.note = e.target.value; save(); } }),
         x.sids.length > 0 && h('p.ev', null, x.sids.slice(0, 3).map(id => texts[id]).join('  '))))),
       btn('+ 개념 직접 추가', () => { list.push({ name: '새 개념', note: '', sids: [] }); save(); }, '.sub'),
-      h('div.actions', null, !c.shared && btn('학생 화면에 공유', () => act('share'), '.go'), btn('이어서 보기', resume, c.shared ? '.go' : ''), btn('학생 글 다시 보기', () => { wall = !wall; last = ''; update(V); }, '.sub')),
+      h('div.actions', null, !c.shared && btn('학생 화면에 공유', () => act('share'), '.go'), btn('이어서 보기', resume, c.shared ? '.go' : ''), btn('공감 투표하기', () => act('vote'), '.sub'), btn('학생 글 다시 보기', () => { wall = !wall; last = ''; update(V); }, '.sub')),
       pasting ? pasteBox(s) : btn('AI 채팅으로 핵심 정리하기', openPaste, '.sub'),
       wall && wallOf(s)];
   }
@@ -182,9 +183,11 @@ ${list.map((a, i) => `${i + 1}. ${a.text.replace(/\s+/g, ' ')}`).join('\n')}`;
       h('div.actions', null, btn(s.type === 'quiz' ? '정답 공개' : V.lesson.live ? '답 마감' : '생각 공개', () => act('reveal'), '.go'), s.type === 'think' && btn(V.lesson.live ? '답 가리고 모으기' : '답 바로 보이기', () => act('live', { on: !V.lesson.live }), '.sub'), btn('건너뛰기', resume, '.sub'))];
     const term = V.lesson.terms[s.term] && h('div.actions', null, btn('개념 카드 보기: ' + V.lesson.terms[s.term].name, () => act('card', { i: s.term })));
     const kids = [h('h1.ask', null, s.q)];
+    if (V.phase === 'vote') { const m = V.vote.n + V.vote.left; return [...kids, h('p.big', null, `♥ ${V.vote.n} / ${m}명 투표함`), h('div.meter', null, h('i', { style: `width:${V.vote.n / Math.max(1, m) * 100}%` })), h('p', null, '모두 투표하면 결과가 자동으로 나타납니다.'), wallOf(s), h('div.actions', null, btn('투표 마치고 결과 보기', () => act('result'), '.go'), btn('건너뛰기', resume, '.sub'))]; }
+    if (V.phase === 'result') return [...kids, h('h2', null, '공감을 많이 받은 생각'), topList(V.vote.top), h('div.actions', null, btn('공통 개념 찾기', () => { pasting = false; act('words'); }, '.go'), btn('이어서 보기', resume), btn('다시 투표하기', () => act('vote'), '.sub'), btn('학생 글 모두 보기', () => { wall = !wall; last = ''; update(V); }, '.sub')), term, wall && wallOf(s)];
     if (V.phase === 'concepts') return [...kids, h('h2', null, '공통된 개념'), ...conceptEditor(s)];
     if (s.type === 'quiz') kids.push(quizBars(s.options, s.options.map((_, i) => all.filter(a => a.choice === i).length), s.answer), h('div.actions', null, btn('이어서 보기', resume, '.go'), btn('답 다시 받기', () => act('reopen'), '.sub')));
-    else kids.push(wallOf(s), h('div.actions', null, btn('공통 개념 찾기', () => { pasting = false; act('words'); }, '.go'), btn('이어서 보기', resume, '.sub'), btn('답 다시 받기', () => act('reopen'), '.sub')), pasting ? pasteBox(s) : btn('AI 채팅으로 핵심 정리하기', openPaste, '.sub'));
+    else kids.push(wallOf(s), h('div.actions', null, btn('투표 시작', () => act('vote'), '.go'), btn('공통 개념 찾기', () => { pasting = false; act('words'); }), btn('이어서 보기', resume, '.sub'), btn('답 다시 받기', () => act('reopen'), '.sub')), pasting ? pasteBox(s) : btn('AI 채팅으로 핵심 정리하기', openPaste, '.sub'));
     kids.push(term);
     return kids;
   }
@@ -213,13 +216,16 @@ ${list.map((a, i) => `${i + 1}. ${a.text.replace(/\s+/g, ' ')}`).join('\n')}`;
     const sig = JSON.stringify([v, showQR]); if (sig === last) return; last = sig;
     root.dataset.phase = v.phase; root.dataset.card = v.card === null ? '' : 'on';
     if (playNext && v.phase === 'watch') { playNext = false; lastT = player.time() || 0; player.play(); }
+    // 접속한 학생이 모두 투표하면 잠깐 기다렸다가 결과를 띄웁니다. 그사이 상황이 바뀌면 다시 셉니다.
+    clearTimeout(voteEnd);
+    if (v.phase === 'vote' && v.vote.n && !v.vote.left) voteEnd = setTimeout(() => { if (V.phase === 'vote' && V.vote.n && !V.vote.left) act('result'); }, 2000);
     title.textContent = v.lesson.title || '멈춤 수업'; people.textContent = `${v.students.filter(s => s.on).length}명 접속`;
     tools.replaceChildren(...[v.phase === 'watch' && btn(showQR ? 'QR 닫기' : 'QR 보기', () => { showQR = !showQR; update(V); }, '.sub'), !opts.demo && h('a', { href: 'monitor.html', target: '_blank' }, '선생님만 보는 창')].filter(Boolean));
     if (v.lesson.videoId && v.lesson.videoId !== loaded) { loaded = v.lesson.videoId; player.load(loaded); }
     if (first && v.phase === 'lobby' && !v.lesson.stops.length && !v.lesson.videoId) {
       openEditor();
       render(true);
-    } else { if (moved) edit = null; render(moved && !edit); if (moved) panel.scrollTop = 0; }
+    } else { if (moved) { edit = null; if (v.phase === 'vote' || v.phase === 'result') wall = pasting = false; } render(moved && !edit); if (moved) panel.scrollTop = 0; }
     drawStrip();
   }
   return { update };

@@ -27,12 +27,12 @@ const NET = (() => {
   async function student(root) {
     if (!ready) return setup(root);
     init('student');
-    let uid = null, pub = null, me = undefined, mine = null, marks = null, wall = null, offs = [], offMine = null, mineId = null, offWall = null, wallId = null, app;
+    let uid = null, pub = null, me = undefined, mine = null, marks = null, wall = null, offs = [], offMine = null, mineId = null, vote = null, offVote = null, voteId = null, offWall = null, wallId = null, app;
     const draw = () => {
       if (me === undefined) return;
       if (!me) return app.update({ gone: true });
       if (!pub) return app.update({ phase: 'lobby', title: '', name: me.name });
-      app.update(Engine.assemble(pub, { name: me.name, mine: strip(mine), marks, wall }));
+      app.update(Engine.assemble(pub, { name: me.name, mine: strip(mine), vote, marks, wall }));
     };
     const strip = a => a ? (a.text !== undefined ? { text: a.text } : { choice: a.choice }) : undefined;
     function follow() {
@@ -40,6 +40,11 @@ const NET = (() => {
       if ((s ? s.id : null) !== mineId) {
         if (offMine) offMine(); offMine = null; mine = null; mineId = s ? s.id : null;
         if (s) offMine = F.onValue(at(`answers/${s.id}/${uid}`), x => { mine = x.val(); follow(); draw(); });
+      }
+      const poll = s && /^(vote|result)$/.test(pub.phase) ? s.id : null;
+      if (poll !== voteId) {
+        if (offVote) offVote(); offVote = null; vote = null; voteId = poll;
+        if (poll) offVote = F.onValue(at(`votes/${poll}/${uid}`), x => { vote = x.val(); draw(); }, () => {});
       }
       // 친구 글은 답을 낸 뒤(바로 보이기)나 공개된 뒤에만 읽을 수 있습니다.
       const want = s && s.type === 'think' && (pub.phase !== 'ask' || (pub.live && mine)) ? s.id : null;
@@ -74,6 +79,7 @@ const NET = (() => {
         if (v.text === '') throw new Error('생각을 적어 주세요.');
         try { await F.set(at(`answers/${id}/${uid}`), { ...v, at: F.serverTimestamp() }); } catch (e) { throw say(e); }
       },
+      async vote(id, k) { try { await F.set(at(`votes/${id}/${uid}`), k); } catch (e) { throw say(e); } },
       leave() {}
     });
     const u = await user();
@@ -106,8 +112,8 @@ const NET = (() => {
   // 교사 화면이 쓰는 수업 자료. publish가 true인 화면이 학생에게 보일 내용을 만들어 올립니다.
   function store_() {
     const room = Engine.createRoom({ rid: () => '' });
-    let saved, students, answers, onView = () => {}, publish = false, sent = {}, timer = null;
-    const got = () => saved !== undefined && students !== undefined && answers !== undefined;
+    let saved, students, answers, votes, onView = () => {}, publish = false, sent = {}, timer = null;
+    const got = () => saved !== undefined && students !== undefined && answers !== undefined && votes !== undefined;
     function outgoing() {
       const st = room.save(), out = { 'pub/phase': st.phase, 'pub/cur': st.cur, 'pub/live': !!st.lesson.live, 'pub/v': JSON.stringify(room.publicView()) };
       if (st.cur && st.lesson.stops.find(s => s.id === st.cur).type === 'think') out['wall/' + st.cur] = JSON.stringify(room.wallOf(st.cur));
@@ -120,12 +126,13 @@ const NET = (() => {
     const push = extra => { const o = { ...changes(), ...extra }; return Object.keys(o).length ? F.update(at('/'), o).catch(e => { sent = {}; throw e; }) : Promise.resolve(); };
     function refresh() {
       if (!got()) return;
-      room.load(saved, students, answers); onView(room.hostView());
+      room.load(saved, students, answers, votes); onView(room.hostView());
       if (publish && !timer) timer = setTimeout(() => { timer = null; push().catch(e => console.error(e)); }, 150);
     }
     F.onValue(at('private/state'), x => { saved = parse(x.val()); if (!saved) { const r = Engine.createRoom({ rid: () => '' }); r.host('lesson', { lesson: LESSON }); saved = r.save(); } refresh(); });
     F.onValue(at('students'), x => { students = x.val() || {}; refresh(); });
     F.onValue(at('answers'), x => { answers = x.val() || {}; refresh(); });
+    F.onValue(at('votes'), x => { votes = x.val() || {}; refresh(); });
     return {
       publish() { // 교사 화면이 열려 있을 때만 새 학생이 들어올 수 있습니다.
         publish = true;
@@ -137,8 +144,9 @@ const NET = (() => {
       async act(type, data) {
         try { room.host(type, data); } catch (e) { if (e.user) throw e; throw say(e); }
         const extra = { 'private/state': JSON.stringify(room.save()) };
-        if (type === 'kick') { extra['students/' + data.sid] = null; for (const id of Object.keys(answers)) if (answers[id][data.sid]) extra[`answers/${id}/${data.sid}`] = null; }
-        if (type === 'reset') { extra.students = null; extra.answers = null; extra.wall = null; extra.marks = null; sent = {}; }
+        if (type === 'kick') { extra['students/' + data.sid] = null; for (const id of Object.keys(answers)) if (answers[id][data.sid]) extra[`answers/${id}/${data.sid}`] = null; for (const id of Object.keys(votes)) if (votes[id][data.sid]) extra[`votes/${id}/${data.sid}`] = null; }
+        if (type === 'vote' || type === 'reopen') extra['votes/' + room.save().cur] = null; // 새로 투표하면 앞의 하트는 지웁니다.
+        if (type === 'reset') { extra.students = null; extra.answers = null; extra.votes = null; extra.wall = null; extra.marks = null; sent = {}; }
         try { const o = type === 'reset' ? { ...changes(), ...extra } : null; await (o ? F.update(at('/'), o) : push(extra)); }
         catch (e) { sent = {}; refresh(); throw say(e); }
       }
