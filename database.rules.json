@@ -1,0 +1,42 @@
+{
+  "rules": {
+    ".read": "auth != null && root.child('teacher').val() === auth.uid",
+    ".write": "auth != null && root.child('teacher').val() === auth.uid",
+    "teacher": {
+      ".read": "auth != null",
+      ".write": "auth != null && !data.exists() && newData.val() === auth.uid && auth.token.firebase.sign_in_provider === 'password'",
+      ".validate": "newData.isString()"
+    },
+    "pub": { ".read": "auth != null" },
+    "students": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists() && (data.exists() || root.child('pub/open').val() === true)",
+        ".validate": "newData.hasChildren(['name', 'at'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
+        "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "on": { ".validate": "newData.isBoolean()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "answers": {
+      "$stop": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('students').child($uid).exists() && root.child('pub/phase').val() === 'ask' && root.child('pub/cur').val() === $stop",
+          ".validate": "newData.hasChildren(['at']) && (newData.hasChild('text') !== newData.hasChild('choice'))",
+          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+          "choice": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 5 && newData.val() % 1 === 0" },
+          "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "wall": {
+      "$stop": {
+        ".read": "auth != null && root.child('students').child(auth.uid).exists() && root.child('pub/cur').val() === $stop && (root.child('pub/phase').val() !== 'ask' || (root.child('pub/live').val() === true && root.child('answers').child($stop).child(auth.uid).exists()))"
+      }
+    },
+    "marks": { "$uid": { ".read": "auth != null && auth.uid === $uid" } }
+  }
+}

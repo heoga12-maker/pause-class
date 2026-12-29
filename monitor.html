@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>선생님만 보는 창</title><link rel="stylesheet" href="style.css"></head>
+<body><div id="app" class="app"></div>
+<script src="config.js"></script><script src="firebase.js"></script><script src="ui.js"></script><script src="engine.js"></script>
+<script src="lesson.js"></script><script src="net.js"></script>
+<script>NET.teacher(document.getElementById('app'), (store, root) => {
+  root.classList.add('monitor');
+  store.watch(v => {
+    const s = v.lesson.stops.find(x => x.id === v.cur), list = s ? v.answers[s.id] : [];
+    root.replaceChildren(h('header', null, h('b', null, '선생님만 보는 창'), h('span', null, '학생에게 보이는 화면에 띄우지 마세요')), h('main', null, h('h1', null, s ? s.q : '열린 질문이 없습니다'),
+      s && h('p', null, `${list.length}명 답함. 숨긴 글은 공개해도 나타나지 않습니다.`),
+      h('ul', null, list.map(a => h('li' + (a.hidden ? '.hid' : ''), null, h('b', null, a.name), h('span', null, s.type === 'quiz' ? s.options[a.choice] + (a.choice === s.answer ? ' (정답)' : '') : a.text),
+        h('button.sub', { onclick: () => store.act('hide', { id: s.id, sid: a.sid }).catch(x => toast(root, x.message)) }, a.hidden ? '다시 보이기' : '숨기기'))))));
+  });
+});</script></body></html>
